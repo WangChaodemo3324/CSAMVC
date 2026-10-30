@@ -2,7 +2,16 @@
 
 This repository provides a minimal PyTorch demo of **CSAMVC: Deep Multi-View Clustering Based on Contrastive Semantic Alignment and Structure-Adaptive Optimization**.
 
-The current release focuses on the core model components and optimization procedure using synthetic multi-view data. Dataset-specific configurations and complete experimental scripts are still being organized and will be released after publication.
+The current code release demonstrates the core model components and optimization procedure using synthetic multi-view data. Dataset documentation and experimental configuration tables are provided below; complete benchmark reproduction scripts are not included in this demo.
+
+## Dataset download
+
+The dataset package `data` is available via [Baidu Netdisk](https://pan.baidu.com/s/1OlSUJazQzzcQJdba0uklew?pwd=p7wa).
+
+Extraction code: `p7wa`.
+
+- [Dataset documentation](Dataset_Documentation.md)
+- [Experimental configurations](experimental_configurations.md)
 
 ## Environment
 
