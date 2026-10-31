@@ -12,6 +12,7 @@ Extraction code: `p7wa`.
 
 - [Dataset documentation](Dataset_Documentation.md)
 - [Experimental configurations](experimental_configurations.md)
+- [Fashion configuration](configs/fashion_config.py)
 
 ## Environment
 
@@ -34,12 +35,8 @@ pip install numpy==1.26.4 scipy==1.15.2 scikit-learn==1.5.2
 
 CUDA is optional for the synthetic demo, which can also run on CPU.
 
-## Run the Demo
+## Run
 
 ```bash
 python main.py
 ```
-
-## Status
-
-This repository is a demonstration version and is not yet the complete reproduction package for all benchmark results reported in the paper.
