@@ -52,6 +52,16 @@ def _semantic_assignments(
     return [torch.softmax(cluster_head(emb), dim=1) for emb in embeddings]
 
 
+def _aggregate_semantic_assignments(
+    assignments: Optional[List[torch.Tensor]], weights: torch.Tensor
+) -> Optional[torch.Tensor]:
+    """Eq. (17): use the same sample-wise weights as feature fusion."""
+    if assignments is None:
+        return None
+    stacked = torch.stack(assignments, dim=1)  # [B, V, K]
+    return (weights.unsqueeze(-1) * stacked).sum(dim=1)
+
+
 class MultiViewClusteringFramework:
     """Minimal CSAMVC training framework for the public demo."""
 
@@ -239,12 +249,13 @@ class MultiViewClusteringFramework:
     def _final_predictions(self, tensor_views: Sequence[torch.Tensor]) -> np.ndarray:
         projections = self._collect_full_embeddings(tensor_views)
         with torch.no_grad():
-            fused = self._fuse_embeddings(projections)
+            fused, view_weights = self.view_attention(projections)
             structure = self._structure_embedding(fused)
             q = self._dec_assign(structure, self.total_epochs - 1)
             semantic_views = _semantic_assignments(projections, self.cluster_head)
             if q is not None and semantic_views is not None:
-                semantic = torch.stack(semantic_views, dim=0).mean(dim=0)
+                semantic = _aggregate_semantic_assignments(semantic_views, view_weights)
+                assert semantic is not None
                 alpha = min(max(float(self.cfg.alpha_fusion), 0.0), 1.0)
                 assignment = alpha * q + (1.0 - alpha) * semantic
                 return assignment.argmax(dim=1).detach().cpu().numpy()
@@ -323,7 +334,7 @@ class MultiViewClusteringFramework:
             for batch in dataloader:
                 batch_views = [view.to(self.device) for view in batch]
                 projections, _, reconstructions, originals = self._encode_batch(batch_views)
-                fused = self._fuse_embeddings(projections)
+                fused, view_weights = self.view_attention(projections)
                 structure = self._structure_embedding(fused)
                 recon_loss = torch.stack(
                     [F.mse_loss(recon, original) for recon, original in zip(reconstructions, originals)]
@@ -355,6 +366,7 @@ class MultiViewClusteringFramework:
 
                     q_struct = self._dec_assign(structure, epoch)
                     semantic_views = _semantic_assignments(projections, self.cluster_head)
+                    semantic = _aggregate_semantic_assignments(semantic_views, view_weights)
                     loss_inputs = projections + [fused] if self.cfg.loss_use_fused else projections
                     loss_dict = compute_total_loss(
                         loss_inputs,
@@ -363,6 +375,7 @@ class MultiViewClusteringFramework:
                         loss_weights=current_weights,
                         temperature=temperature,
                         q_dec=q_struct,
+                        s=semantic,
                     )
                     recon_weight = max(0.5, 1.0 - 0.5 * min(progress, 0.8))
                     loss = loss_dict["loss_total"] + recon_weight * recon_loss

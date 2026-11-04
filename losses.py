@@ -313,6 +313,25 @@ def sample_info_nce(
     return loss.mean()
 
 
+def assignment_alignment_loss(
+    q: torch.Tensor, s: torch.Tensor, eps: float = 1e-8
+) -> torch.Tensor:
+    """Eq. (18): batch mean of KL(Q || S) + KL(S || Q).
+
+    Both inputs contain sample-by-cluster probabilities with corresponding
+    cluster columns. Neither branch is detached. This does not match cluster
+    indices across independent K-means refreshes.
+    """
+    if q.ndim != 2 or q.shape != s.shape or q.shape[0] == 0:
+        raise ValueError("Q and S must have the same nonempty [batch, clusters] shape")
+    q_safe = q.clamp_min(eps)
+    s_safe = s.clamp_min(eps)
+    q_safe = q_safe / q_safe.sum(dim=1, keepdim=True)
+    s_safe = s_safe / s_safe.sum(dim=1, keepdim=True)
+    log_ratio = q_safe.log() - s_safe.log()
+    return ((q_safe - s_safe) * log_ratio).sum(dim=1).mean()
+
+
 def compute_total_loss(
       z_views,
       q=None,
@@ -320,6 +339,7 @@ def compute_total_loss(
       loss_weights=None,
       temperature: float = None,
       q_dec=None,
+      s=None,
   ):
     if loss_weights is None:
         loss_weights = {}
@@ -374,12 +394,15 @@ def compute_total_loss(
         loss_var = loss_var_acc / max(len(z_views_clean), 1) * lambda_var
     else:
         loss_var = torch.tensor(0.0, device=device)
-    loss_align_term = cross_view_alignment_loss(q_views) if q_views else None
-    loss_align = (
-        loss_align_term * lambda_align * 0.005
-        if loss_align_term is not None
-        else torch.tensor(0.0, device=device)
-    )
+    if lambda_align > 0.0:
+        # Align structural Q with attention-aggregated semantic S, not the
+        # individual view assignments used by optional cluster contrast losses.
+        q_struct = q_dec if q_dec is not None else q
+        if q_struct is None or s is None:
+            raise ValueError("Positive lambda_align requires structural Q and semantic S")
+        loss_align = lambda_align * assignment_alignment_loss(q_struct, s)
+    else:
+        loss_align = torch.tensor(0.0, device=device)
 
     if lambda_inst > 0.0:
         mode = str(loss_weights.get("instance_loss_mode", "supcon")).lower()
