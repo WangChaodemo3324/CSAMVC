@@ -19,6 +19,23 @@ Pretraining and joint-training epochs are specified separately for each dataset.
 | HDigit | 2-stage | (128, 128) | 128 | 256 | 100 | 220 | 20 | 42, 43, 44, 45, 46 |
 | NUS-WIDE | 2-stage | (128, 128) | 128 | 256 | 140 | 220 | 20 | 42, 43, 44, 45, 46 |
 | Reuters | 2-stage | (128, 128, 128, 128, 128) | 128 | 256 | 120 | 240 | 20 | 42, 43, 44, 45, 46 |
+
+## Base loss weights
+
+| Dataset | λ₁ | λ₂ | λ₃ | λ₄ | λ₅ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fashion | 0.85 | 0.3 | 0.003 | 0.5 | 0.38 |
+| Digit | 0.3 | 0.0 | 0.005 | 0.3 | 0.0 |
+| MNIST-USPS | 1.0 | 0.25 | 0.0025 | 0.45 | 0.4 |
+| Caltech-2V | 0.55 | 0.45 | 0.003 | 0.85 | 0.32 |
+| Caltech-3V | 0.75 | 0.5 | 0.003 | 0.6 | 0.32 |
+| Caltech-4V | 0.75 | 0.55 | 0.003 | 0.78 | 0.34 |
+| Caltech-5V | 0.75 | 0.4 | 0.003 | 0.7 | 0.35 |
+| CIFAR-10 | 0.7 | 0.32 | 0.003 | 0.9 | 0.4 |
+| HDigit | 0.85 | 0.5 | 0.003 | 0.55 | 0.32 |
+| NUS-WIDE | 0.3 | 0.15 | 0.003 | 1.2 | 0.05 |
+| Reuters | 0.5 | 0.3 | 0.003 | 0.6 | 0.3 |
+
 ## Per view network dimensions
 
 | Dataset | Encoder dimensions | Encoder depth | Projector dimensions | AE dropout | Projector dropout |
